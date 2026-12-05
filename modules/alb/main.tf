@@ -1,5 +1,8 @@
 locals {
   name_prefix = "${var.project_name}-${var.environment}"
+
+  # 証明書が渡されたときだけ HTTPS（443番）を有効にする
+  https_enabled = var.certificate_arn != null
 }
 
 # ------------------------
@@ -48,10 +51,41 @@ resource "aws_lb_target_group" "app" {
 # Listener (HTTP)
 # ------------------------
 
+# HTTPS が有効なときは 443 番へリダイレクトし、無効なときはターゲットグループへ転送する
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.main.arn
   port              = 80
   protocol          = "HTTP"
+
+  default_action {
+    type             = local.https_enabled ? "redirect" : "forward"
+    target_group_arn = local.https_enabled ? null : aws_lb_target_group.app.arn
+
+    dynamic "redirect" {
+      for_each = local.https_enabled ? [1] : []
+
+      content {
+        port        = "443"
+        protocol    = "HTTPS"
+        status_code = "HTTP_301"
+      }
+    }
+  }
+}
+
+# ------------------------
+# Listener (HTTPS)
+# ------------------------
+
+# 証明書が渡されたときだけ作成する
+resource "aws_lb_listener" "https" {
+  count = local.https_enabled ? 1 : 0
+
+  load_balancer_arn = aws_lb.main.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = var.certificate_arn
 
   default_action {
     type             = "forward"
@@ -74,6 +108,19 @@ resource "aws_security_group" "alb" {
     to_port     = 80
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # HTTPS が有効なときだけ 443 番を開ける
+  dynamic "ingress" {
+    for_each = local.https_enabled ? [1] : []
+
+    content {
+      description = "Allow HTTPS"
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
   }
 
   egress {
