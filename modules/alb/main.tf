@@ -3,6 +3,9 @@ locals {
 
   # 証明書が渡されたときだけ HTTPS（443番）を有効にする
   https_enabled = var.certificate_arn != null
+
+  # ホストゾーンとドメイン名が渡されたときだけ、ドメイン名で ALB にアクセスできるようにする
+  dns_record_enabled = var.zone_id != null && var.domain_name != null
 }
 
 # ------------------------
@@ -90,6 +93,26 @@ resource "aws_lb_listener" "https" {
   default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.app.arn
+  }
+}
+
+# ------------------------
+# Route 53 Record (Alias)
+# ------------------------
+
+# ドメイン名（例: ttakumiaws.com）へのアクセスを ALB に向ける
+# A レコードのエイリアスにすることで、ALB の IP が変わっても自動で追従し、問い合わせ料金もかからない
+resource "aws_route53_record" "alb" {
+  count = local.dns_record_enabled ? 1 : 0
+
+  zone_id = var.zone_id
+  name    = var.domain_name
+  type    = "A"
+
+  alias {
+    name                   = aws_lb.main.dns_name
+    zone_id                = aws_lb.main.zone_id
+    evaluate_target_health = true
   }
 }
 
