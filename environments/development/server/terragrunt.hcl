@@ -11,6 +11,15 @@ terraform {
   source = "../../../modules/server"
 }
 
+dependency "security" {
+  config_path = "../security"
+
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
+  mock_outputs = {
+    instance_profile_name = "mock-instance-profile"
+  }
+}
+
 dependency "network" {
   config_path = "../network"
 
@@ -32,14 +41,15 @@ dependency "alb" {
 }
 
 inputs = {
-  environment        = include.root.locals.environment
-  project_name       = include.root.locals.project_name
-  vpc_id             = dependency.network.outputs.vpc_id
-  private_subnet_ids = dependency.network.outputs.private_subnet_ids
-  alb_sg_id          = dependency.alb.outputs.alb_sg_id
-  target_group_arn   = dependency.alb.outputs.target_group_arn
-  instance_type      = local.params.instance_type
-  min_size           = local.params.min_size
-  desired_capacity   = local.params.desired_capacity
-  max_size           = local.params.max_size
+  environment           = include.root.locals.environment
+  project_name          = include.root.locals.project_name
+  vpc_id                = dependency.network.outputs.vpc_id
+  private_subnet_ids    = dependency.network.outputs.private_subnet_ids
+  alb_sg_id             = dependency.alb.outputs.alb_sg_id
+  target_group_arn      = dependency.alb.outputs.target_group_arn
+  instance_profile_name = dependency.security.outputs.instance_profile_name
+  instance_type         = local.params.instance_type
+  min_size              = local.params.min_size
+  desired_capacity      = local.params.desired_capacity
+  max_size              = local.params.max_size
 }

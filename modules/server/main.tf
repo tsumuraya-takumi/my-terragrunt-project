@@ -42,6 +42,15 @@ resource "aws_launch_template" "app" {
   instance_type          = var.instance_type
   vpc_security_group_ids = [aws_security_group.app.id]
 
+  # インスタンスプロファイルが渡されたときだけ付ける（SSM Session Manager で接続できるようにする）
+  dynamic "iam_instance_profile" {
+    for_each = var.instance_profile_name == null ? [] : [1]
+
+    content {
+      name = var.instance_profile_name
+    }
+  }
+
   metadata_options {
     http_tokens = "required"
   }
