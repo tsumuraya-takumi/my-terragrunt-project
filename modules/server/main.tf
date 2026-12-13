@@ -42,6 +42,10 @@ resource "aws_launch_template" "app" {
   instance_type          = var.instance_type
   vpc_security_group_ids = [aws_security_group.app.id]
 
+  iam_instance_profile {
+    name = var.instance_profile_name
+  }
+
   metadata_options {
     http_tokens = "required"
   }

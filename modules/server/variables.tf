@@ -39,3 +39,8 @@ variable "desired_capacity" {
 variable "max_size" {
   type = number
 }
+
+variable "instance_profile_name" {
+  type        = string
+  description = "EC2につけるIAMインスタンスプロファイルの名前"
+}
