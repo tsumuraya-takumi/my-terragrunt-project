@@ -42,5 +42,6 @@ variable "max_size" {
 
 variable "instance_profile_name" {
   type        = string
-  description = "EC2につけるIAMインスタンスプロファイルの名前"
+  default     = null
+  description = "EC2につけるIAMインスタンスプロファイルの名前（未指定なら付けない）"
 }

@@ -50,3 +50,27 @@ run "launch_template_uses_app_sg" {
     error_message = "Launch Templateにapp用のSGが設定されていません"
   }
 }
+
+# インスタンスプロファイルを渡したとき: Launch Template に指定されていること（SSM で接続できるようにする）
+run "launch_template_uses_instance_profile" {
+  command = plan
+
+  assert {
+    condition     = one(aws_launch_template.app.iam_instance_profile).name == var.instance_profile_name
+    error_message = "Launch Template に渡したインスタンスプロファイルが指定されていません"
+  }
+}
+
+# インスタンスプロファイルを渡さないとき: Launch Template に指定しないこと
+run "launch_template_without_instance_profile" {
+  command = plan
+
+  variables {
+    instance_profile_name = null
+  }
+
+  assert {
+    condition     = length(aws_launch_template.app.iam_instance_profile) == 0
+    error_message = "インスタンスプロファイルを渡していないのに Launch Template に指定されています"
+  }
+}
